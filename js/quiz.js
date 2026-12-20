@@ -193,7 +193,7 @@ function renderList() {
                   ${(q.answers||[]).includes(q.options[i]) && q.options[i] ? 'checked' : ''}
                   onchange="toggleAnswer(${q._localId}, ${i}, this.checked)">
                 <span class="check-letter">${letter}</span>
-                <span class="check-text" id="chktxt-${q._localId}-${i}">${q.options[i] || '(tomt)'}</span>
+                <span class="check-text" id="chktxt-${q._localId}-${i}">${esc(q.options[i] || '(tomt)')}</span>
               </label>
             `).join('')}
           </div>
@@ -245,6 +245,9 @@ function updateOption(lid, idx, value) {
   if (!q) return
   q.options[idx] = value
   q._saved = false
+  const txt = document.getElementById(`chktxt-${lid}-${idx}`)
+  if (txt) txt.textContent = value || '(tomt)'
+  syncAnswers(q)
   refreshCorrectSelect(lid)
 }
 
@@ -261,18 +264,19 @@ function refreshCorrectSelect(lid) {
       </option>`).join('')
 }
 
+// Fasiten følgjer avkryssingane, slik at eit rett svar framleis er rett
+// når læraren endrar teksten på alternativet etterpå.
+function syncAnswers(q) {
+  const boxes = document.querySelectorAll(`#checks-${q._localId} .correct-cb`)
+  q.answers = [...new Set(q.options.filter((opt, i) => opt && boxes[i]?.checked))]
+  q.answer  = q.answers[0] || '' // legacy compat
+}
+
 // ── TOGGLE CORRECT ANSWER ──
 function toggleAnswer(lid, idx, checked) {
   const q = questions.find(x => x._localId === lid)
   if (!q) return
-  if (!q.answers) q.answers = []
-  const val = q.options[idx]
-  if (checked && val && !q.answers.includes(val)) {
-    q.answers.push(val)
-  } else {
-    q.answers = q.answers.filter(a => a !== val)
-  }
-  q.answer = q.answers[0] || '' // legacy compat
+  syncAnswers(q)
   q._saved = false
 }
 
@@ -366,10 +370,19 @@ async function deleteQuestion(e, lid) {
   const idx = questions.indexOf(q)
 
   if (q && q.id) {
-    await db.from('questions').delete().eq('id', q.id)
+    const { error } = await db.from('questions').delete().eq('id', q.id)
+    if (error) { showToast('❌ Kunne ikkje slette: ' + error.message); return }
   }
 
   questions.splice(idx, 1)
+
+  // Hald teljaren på dashbordet i takt med det som faktisk er lagra
+  if (q && q.id) {
+    await db.from('quizzes').update({
+      question_count: questions.filter(x => x.id).length
+    }).eq('id', quizId)
+  }
+
   renderList()
   showToast('🗑️ Spørsmål sletta')
 }
