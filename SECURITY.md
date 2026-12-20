@@ -6,7 +6,7 @@ Stord Quiz is used in real classrooms, so we take security reports seriously.
 
 Please **do not** open a public issue for a security problem.
 
-Report it privately through GitHub: go to the **Security** tab of this repository and choose **Report a vulnerability**. If that is not available, contact a maintainer through their GitHub profile and ask for a private channel.
+Report it privately through GitHub: go to the **Security** tab of this repository and choose **Report a vulnerability**. If that is not available, email the maintainer at bradyolsenm@gmail.com.
 
 Please include what you found, how to reproduce it, and what an attacker could do with it.
 
