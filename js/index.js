@@ -312,8 +312,16 @@ function toast(msg) {
   setTimeout(() => t.remove(), 3000)
 }
 
+// Kopla frå økta og nullstill, slik at neste quiz får sin eigen kanal.
+// Elles kan «avslutt» frå den gamle økta kaste eleven ut av den nye.
+function closeChannel() {
+  if (channel) channel.unsubscribe()
+  channel = null
+}
+
 // ── NEW QUIZ (from done screen) ──
 window.newQuiz = function () {
+  closeChannel()
   sessionId = null; quizId = null; playerId = null; playerToken = null; huntStartTime = null
   document.body.classList.remove('hunt-active')
   show('pin-screen')
@@ -322,7 +330,7 @@ window.newQuiz = function () {
 // ── KICKED BY TEACHER ──
 function kickToPin() {
   clearInterval(timerInt)
-  if (channel) channel.unsubscribe()
+  closeChannel()
   localStorage.removeItem('quiz_identity')
   localStorage.removeItem('quiz_hunt_start')
   sessionId = null; quizId = null; playerId = null; playerToken = null; huntStartTime = null
